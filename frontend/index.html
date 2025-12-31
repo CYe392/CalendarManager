@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CalendarManager</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    #app {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 8px 16px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      min-height: 36px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    button.success {
+      background: #28a745;
+    }
+
+    button.success:hover {
+      background: #218838;
+    }
+
+    button.info {
+      background: #17a2b8;
+    }
+
+    button.info:hover {
+      background: #138496;
+    }
+
+    button.danger {
+      background: #dc3545;
+    }
+
+    button.danger:hover {
+      background: #c82333;
+    }
+
+    .drag-drop-zone {
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #fafafa;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drag-drop-zone:hover {
+      border-color: #007bff;
+      background: #f0f7ff;
+    }
+
+    .drag-drop-zone.drag-active {
+      border-color: #28a745;
+      background: #d4edda;
+      box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+    }
+
+    .drag-drop-content p {
+      margin: 8px 0;
+      color: #666;
+    }
+
+    .drag-drop-content p:first-child {
+      font-size: 16px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .file-selected {
+      padding: 15px;
+    }
+
+    .file-selected p {
+      margin: 0;
+      color: #28a745;
+      font-weight: 500;
+    }
+
+    .file-selected small {
+      color: #007bff;
+      text-decoration: underline;
+      display: block;
+      margin-top: 8px;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+    }
+
+    select, input[type="text"], input[type="date"], input[type="time"], input[type="color"], textarea {
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .month-navigation {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .month-header {
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      flex: 1;
+    }
+
+    .nav-button {
+      padding: 8px 12px;
+      font-size: 16px;
+      width: auto;
+      min-width: 36px;
+    }
+
+    .month-filter {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .month-filter select {
+      flex: 1;
+    }
+
+    .calendar {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+
+    .day-headers {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      margin-bottom: 10px;
+      background: #ddd;
+    }
+
+    .day-header {
+      background: #f0f0f0;
+      padding: 12px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      background: #ddd;
+    }
+
+    .date-cell {
+      background: white;
+      min-height: 140px;
+      padding: 8px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .date-cell.other-month {
+      background: #f9f9f9;
+    }
+
+    .date-number {
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #007bff;
+      font-size: 14px;
+    }
+
+    .event-item {
+      padding: 3px 5px;
+      margin: 2px 0;
+      border-radius: 2px;
+      font-size: 11px;
+      border-left: 3px solid #007bff;
+      padding-left: 6px;
+      background: #f8f9fa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-item:hover {
+      background: #e9ecef;
+    }
+
+    .status-message {
+      padding: 12px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      font-size: 13px;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .form-actions button {
+      flex: 1;
+    }
+
+    .user-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+
+    .user-item:last-child {
+      border-bottom: none;
+    }
+
+    .user-color-section {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-picker-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .color-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 2px solid #ddd;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .color-indicator:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="color"] {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .color-input-hidden {
+      display: none;
+    }
+
+    .users-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .user-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 4px;
+      background: #e9ecef;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .user-badge.selected {
+      border-color: #007bff;
+      background: #007bff;
+      color: white;
+    }
+
+    .users-selection {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .users-list h3 {
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .users-list {
+      margin-top: 15px;
+    }
+
+    .add-user-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .add-user-form input {
+      flex: 1;
+    }
+
+    .add-user-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-user-buttons button {
+      flex: 1;
+      padding: 8px 12px;
+    }
+
+    .bottom-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .bottom-buttons button {
+      flex: 1;
+    }
+
+    .event-form-section {
+      margin-bottom: 15px;
+    }
+
+    .event-form-section h3 {
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .time-inputs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .time-inputs input {
+      flex: 1;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: normal;
+    }
+
+    .checkbox-label input {
+      width: auto;
+      margin: 0;
+    }
+
+    .init-card h2 {
+      margin-bottom: 15px;
+    }
+
+    .init-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .init-buttons button {
+      flex: 1;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 1200px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .date-cell {
+        min-height: 100px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>📅 CalendarManager</h1>
+      <p>Manage family events with multi-user support and Excel sync</p>
+    </header>
+
+    <div v-if="!initialized" class="card init-card">
+      <h2>Initialize Calendar</h2>
+      <div class="form-group">
+        <label for="file-input">Select Excel File:</label>
+        <div class="drag-drop-zone" 
+             @dragenter="onDragEnter" 
+             @dragover="onDragOver" 
+             @dragleave="onDragLeave" 
+             @drop="onDrop"
+             :class="{ 'drag-active': isDragging }">
+          <div v-if="!selectedFile" class="drag-drop-content">
+            <p>📁 Drag and drop your Excel file here</p>
+            <p style="font-size: 12px; color: #666;">or</p>
+            <input type="file" id="file-input" accept=".xlsx" @change="handleFileSelect">
+          </div>
+          <div v-else class="file-selected">
+            <p>✓ File selected: {{ selectedFile.name }}</p>
+            <small @click="selectedFile = null" style="cursor: pointer; color: #007bff;">Clear</small>
+          </div>
+        </div>
+      </div>
+      <div class="init-buttons">
+        <button @click="initializeApp" :disabled="!selectedFile">Initialize</button>
+      </div>
+    </div>
+
+    <div v-if="statusMessage" :class="['status-message', statusMessage.type]">
+      {{ statusMessage.text }}
+    </div>
+
+    <div v-if="initialized" class="container">
+      <!-- LEFT PANEL: Calendar -->
+      <div class="left-panel">
+        <!-- Month Navigation -->
+        <div class="card">
+          <div class="month-navigation">
+            <button class="nav-button" @click="previousMonth" :disabled="!canGoBack">←</button>
+            <div class="month-header">{{ formatMonthDisplay(selectedMonth) }}</div>
+            <button class="nav-button" @click="nextMonth" :disabled="!canGoForward">→</button>
+          </div>
+
+          <div class="month-filter">
+            <label style="margin: 0; flex-shrink: 0; font-size: 12px;">Filter:</label>
+            <select v-model="selectedUser" @change="loadCalendar" style="flex: 1; font-size: 13px;">
+              <option value="">All Users</option>
+              <option v-for="user in users" :key="user.name" :value="user.name">
+                {{ user.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Calendar -->
+        <div class="calendar">
+          <div class="day-headers">
+            <div class="day-header">Sunday</div>
+            <div class="day-header">Monday</div>
+            <div class="day-header">Tuesday</div>
+            <div class="day-header">Wednesday</div>
+            <div class="day-header">Thursday</div>
+            <div class="day-header">Friday</div>
+            <div class="day-header">Saturday</div>
+          </div>
+
+          <div class="calendar-grid">
+            <div v-for="date in calendarDates" :key="date.dateStr" 
+                 :class="['date-cell', { 'other-month': !date.isCurrentMonth }]">
+              <div v-if="date.dateNum" class="date-number">{{ date.dateNum }}</div>
+              <div v-for="event in date.events" :key="event.id" class="event-item" 
+                   :style="{ borderLeftColor: getUserColor(event.users[0]), background: adjustBrightness(getUserColor(event.users[0]), 85) }">
+                <strong>{{ event.users[0] }}</strong> - {{ event.title }}<br>
+                <small>{{ formatTime(event.startTime) }}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save Buttons -->
+        <div class="card bottom-buttons">
+          <button class="success" @click="saveToExcel">💾 Save to Excel</button>
+          <button class="info" @click="reloadFromExcel">🔄 Reload from Excel</button>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Form and Users -->
+      <div class="right-panel">
+        <!-- Event Form -->
+        <div class="card">
+          <h3>{{ editingEventId ? 'Edit Event' : 'Add Event' }}</h3>
+
+          <div class="event-form-section">
+            <div class="form-group">
+              <label for="event-title">Title:</label>
+              <input id="event-title" v-model="form.title" type="text" placeholder="e.g., Tennis">
+            </div>
+
+            <div class="form-group">
+              <label for="event-date">Date:</label>
+              <input id="event-date" v-model="form.date" type="date">
+            </div>
+
+            <div class="form-group">
+              <label>Time:</label>
+              <div class="time-inputs">
+                <input v-model="form.startTime" type="time" placeholder="Start">
+                <span style="display: flex; align-items: center; font-size: 12px;">to</span>
+                <input v-model="form.endTime" type="time" placeholder="End">
+              </div>
+            </div>
+          </div>
+
+          <div class="event-form-section">
+            <label>Involved Users:</label>
+            <div class="users-selection">
+              <div v-for="user in users" :key="user.name" 
+                   :class="['user-badge', { selected: form.users.includes(user.name) }]"
+                   @click="toggleUser(user.name)"
+                   :style="{ background: form.users.includes(user.name) ? user.displayColor : '#e9ecef', color: form.users.includes(user.name) ? 'white' : 'black', borderColor: user.displayColor }">
+                {{ user.name }}
+              </div>
+            </div>
+          </div>
+
+          <div class="event-form-section">
+            <label class="checkbox-label">
+              <input v-model="form.recurring" type="checkbox"> Recurring (Monthly)
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button @click="saveEvent">{{ editingEventId ? 'Update' : 'Add' }}</button>
+            <button v-if="editingEventId" @click="deleteEvent" class="danger">Delete</button>
+            <button @click="clearForm" style="background: #6c757d;">Clear</button>
+          </div>
+        </div>
+
+        <!-- Users Management -->
+        <div class="card">
+          <h3>Users</h3>
+
+          <div class="add-user-form">
+            <input v-model="newUserForm.name" type="text" placeholder="New user name" style="font-size: 12px;">
+            <div class="add-user-buttons">
+              <input type="color" v-model="newUserForm.displayColor" style="flex: 0; width: 50px; height: 36px;">
+              <button @click="addUser" style="flex: 1; font-size: 13px;">Add User</button>
+            </div>
+          </div>
+
+          <div class="users-list">
+            <div v-for="user in users" :key="user.name" class="user-item">
+              <span>{{ user.name }}</span>
+              <div class="user-color-section">
+                <div class="color-picker-container">
+                  <div class="color-indicator" :style="{ background: user.displayColor }" 
+                       @click="startColorPicker(user.name)" title="Click to change color"></div>
+                  <input type="color" 
+                         :value="user.displayColor"
+                         @change="updateUserColor(user.name, $event)"
+                         :style="{ display: editingUserColor === user.name ? 'block' : 'none', position: 'absolute', opacity: 0, width: 0, height: 0 }">
+                </div>
+                <button @click="deleteUser(user.name)" class="danger" style="width: auto; padding: 4px 8px; font-size: 11px;">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Location and Extra Note -->
+        <div class="card">
+          <div class="form-group">
+            <label for="event-location">Location:</label>
+            <input id="event-location" v-model="form.location" type="text" placeholder="Location">
+          </div>
+
+          <div class="form-group">
+            <label for="event-note">Extra Note:</label>
+            <textarea id="event-note" v-model="form.note" placeholder="Additional notes" style="min-height: 80px; resize: vertical;"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          initialized: false,
+          selectedFile: null,
+          isDragging: false,
+          selectedMonth: '2025-02',
+          selectedUser: '',
+          users: [],
+          events: [],
+          calendarDates: [],
+          availableMonths: [],
+          statusMessage: null,
+          editingEventId: null,
+          editingUserColor: null,
+          form: {
+            title: '',
+            date: '',
+            startTime: '',
+            endTime: '',
+            users: [],
+            recurring: false,
+            location: '',
+            note: ''
+          },
+          newUserForm: {
+            name: '',
+            displayColor: '#FF69B4'
+          },
+          excelFileName: null,
+          excelFilePath: null
+        };
+      },
+      computed: {
+        canGoBack() {
+          if (!this.availableMonths.length) return false;
+          return this.availableMonths.indexOf(this.selectedMonth) > 0;
+        },
+        canGoForward() {
+          if (!this.availableMonths.length) return false;
+          return this.availableMonths.indexOf(this.selectedMonth) < this.availableMonths.length - 1;
+        }
+      },
+      methods: {
+        handleFileSelect(event) {
+          this.selectedFile = event.target.files[0];
+        },
+        onDragEnter(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.isDragging = true;
+        },
+        onDragOver(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.isDragging = true;
+        },
+        onDragLeave(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.isDragging = false;
+        },
+        onDrop(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.isDragging = false;
+          
+          const files = event.dataTransfer.files;
+          if (files && files.length > 0) {
+            const file = files[0];
+            if (file.name.endsWith('.xlsx')) {
+              this.selectedFile = file;
+            } else {
+              this.showMessage('Please drop an Excel (.xlsx) file', 'error');
+            }
+          }
+        },
+        async initializeApp() {
+          if (!this.selectedFile) {
+            this.showMessage('Please select an Excel file', 'error');
+            return;
+          }
+
+          try {
+            // Create FormData and append the file
+            const formData = new FormData();
+            formData.append('file', this.selectedFile);
+
+            // Send file to backend
+            const response = await fetch('/api/init', {
+              method: 'POST',
+              body: formData
+              // Don't set Content-Type header - browser will set it with boundary
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json();
+              throw new Error(errorData.error || 'Failed to initialize');
+            }
+
+            const data = await response.json();
+            this.users = data.users || [];
+            this.excelFileName = data.fileName;
+            
+            // Set available months from the file
+            if (data.availableMonths && data.availableMonths.length > 0) {
+              this.availableMonths = data.availableMonths;
+            }
+            
+            // Load events from backend
+            const eventsResponse = await fetch('/api/events');
+            const eventsData = await eventsResponse.json();
+            this.events = Array.isArray(eventsData) ? eventsData : [];
+            
+            this.initialized = true;
+            
+            // Set selected month to first available
+            if (this.availableMonths.length > 0) {
+              this.selectedMonth = this.availableMonths[0];
+            }
+            
+            this.showMessage(`Loaded ${this.events.length} events from ${this.excelFileName}`, 'success');
+            this.loadCalendar();
+          } catch (error) {
+            this.showMessage(`Error: ${error.message}`, 'error');
+            console.error(error);
+          }
+        },
+        loadAvailableMonths() {
+          const months = new Set();
+          this.events.forEach(event => {
+            if (event.date) {
+              months.add(event.date.substring(0, 7));
+            }
+          });
+          // Sort in descending order (newest first)
+          this.availableMonths = Array.from(months).sort().reverse();
+        },
+        previousMonth() {
+          const currentIndex = this.availableMonths.indexOf(this.selectedMonth);
+          if (currentIndex > 0) {
+            this.selectedMonth = this.availableMonths[currentIndex - 1];
+            this.loadCalendar();
+          }
+        },
+        nextMonth() {
+          const currentIndex = this.availableMonths.indexOf(this.selectedMonth);
+          if (currentIndex < this.availableMonths.length - 1) {
+            this.selectedMonth = this.availableMonths[currentIndex + 1];
+            this.loadCalendar();
+          }
+        },
+        loadCalendar() {
+          if (!this.selectedMonth) return;
+
+          const filteredEvents = this.selectedUser 
+            ? this.events.filter(e => e.date && e.date.startsWith(this.selectedMonth) && e.users && e.users.includes(this.selectedUser))
+            : this.events.filter(e => e.date && e.date.startsWith(this.selectedMonth));
+
+          this.generateCalendarGrid(this.selectedMonth, filteredEvents);
+        },
+        generateCalendarGrid(yearMonth, monthEvents) {
+          const [year, month] = yearMonth.split('-');
+          const monthIndex = parseInt(month) - 1;
+          const firstDay = new Date(year, monthIndex, 1);
+          const startDate = new Date(firstDay);
+          startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+          this.calendarDates = [];
+          for (let i = 0; i < 42; i++) {
+            const date = new Date(startDate);
+            date.setDate(startDate.getDate() + i);
+            const dateStr = date.toISOString().split('T')[0];
+            const isCurrentMonth = date.getMonth() === monthIndex;
+            const dateNum = isCurrentMonth ? date.getDate() : null;
+
+            const dateEvents = monthEvents.filter(e => e.date === dateStr).sort((a, b) => {
+              if (a.startTime !== b.startTime) return a.startTime.localeCompare(b.startTime);
+              return (a.users && a.users[0] || '').localeCompare(b.users && b.users[0] || '');
+            });
+
+            this.calendarDates.push({
+              dateStr,
+              dateNum,
+              isCurrentMonth,
+              events: dateEvents
+            });
+          }
+        },
+        formatMonthDisplay(yearMonth) {
+          const [year, month] = yearMonth.split('-');
+          const date = new Date(year, parseInt(month) - 1);
+          return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        },
+        formatTime(timeStr) {
+          if (!timeStr) return '';
+          const [hours, minutes] = timeStr.split(':');
+          let h = parseInt(hours);
+          const m = parseInt(minutes);
+          const period = h >= 12 ? 'PM' : 'AM';
+          if (h > 12) h -= 12;
+          if (h === 0) h = 12;
+          return m === 0 ? `${h} ${period}` : `${h}:${String(m).padStart(2, '0')} ${period}`;
+        },
+        getUserColor(userName) {
+          const user = this.users.find(u => u.name === userName);
+          return user ? user.displayColor : '#CCCCCC';
+        },
+        adjustBrightness(color, percent) {
+          // Convert hex to RGB, adjust brightness for better readability
+          const num = parseInt(color.replace('#', ''), 16);
+          const amt = Math.round(2.55 * percent);
+          const R = Math.min(255, (num >> 16) + amt);
+          const G = Math.min(255, (num >> 8 & 0x00FF) + amt);
+          const B = Math.min(255, (num & 0x0000FF) + amt);
+          return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+            (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+            (B < 255 ? B < 1 ? 0 : B : 255))
+            .toString(16).slice(1);
+        },
+        toggleUser(userName) {
+          const index = this.form.users.indexOf(userName);
+          if (index > -1) {
+            this.form.users.splice(index, 1);
+          } else {
+            this.form.users.push(userName);
+          }
+        },
+        startColorPicker(userName) {
+          this.editingUserColor = userName;
+          setTimeout(() => {
+            const colorInput = document.querySelector(`input[type="color"][style*="display: block"]`);
+            if (colorInput) colorInput.click();
+          }, 0);
+        },
+        updateUserColor(userName, event) {
+          const newColor = event.target.value;
+          const user = this.users.find(u => u.name === userName);
+          if (user) {
+            user.displayColor = newColor;
+          }
+          this.editingUserColor = null;
+          this.loadCalendar();
+        },
+        async saveEvent() {
+          if (!this.form.title || !this.form.date || !this.form.startTime || !this.form.endTime || this.form.users.length === 0) {
+            this.showMessage('Please fill all fields and select at least one user', 'error');
+            return;
+          }
+
+          try {
+            if (this.editingEventId) {
+              const response = await fetch(`/api/events/${this.editingEventId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.form)
+              });
+              if (!response.ok) throw new Error('Failed to update event');
+              this.showMessage('Event updated', 'success');
+            } else {
+              const response = await fetch('/api/events', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.form)
+              });
+              if (!response.ok) throw new Error('Failed to add event');
+              this.showMessage('Event added', 'success');
+            }
+
+            // Reload events
+            const eventsResponse = await fetch('/api/events');
+            this.events = await eventsResponse.json();
+            this.loadAvailableMonths();
+            this.loadCalendar();
+            this.clearForm();
+          } catch (error) {
+            this.showMessage(`Error: ${error.message}`, 'error');
+          }
+        },
+        async deleteEvent() {
+          if (confirm('Are you sure?')) {
+            try {
+              const response = await fetch(`/api/events/${this.editingEventId}`, {
+                method: 'DELETE'
+              });
+              if (!response.ok) throw new Error('Failed to delete event');
+              this.showMessage('Event deleted', 'success');
+              
+              const eventsResponse = await fetch('/api/events');
+              this.events = await eventsResponse.json();
+              this.loadAvailableMonths();
+              this.loadCalendar();
+              this.clearForm();
+            } catch (error) {
+              this.showMessage(`Error: ${error.message}`, 'error');
+            }
+          }
+        },
+        clearForm() {
+          this.form = {
+            title: '',
+            date: '',
+            startTime: '',
+            endTime: '',
+            users: [],
+            recurring: false,
+            location: '',
+            note: ''
+          };
+          this.editingEventId = null;
+        },
+        async addUser() {
+          if (!this.newUserForm.name) {
+            this.showMessage('Please enter a user name', 'error');
+            return;
+          }
+
+          if (this.users.find(u => u.name === this.newUserForm.name)) {
+            this.showMessage('User already exists', 'error');
+            return;
+          }
+
+          try {
+            const response = await fetch('/api/users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: this.newUserForm.name,
+                displayColor: this.newUserForm.displayColor
+              })
+            });
+            if (!response.ok) throw new Error('Failed to add user');
+
+            this.users.push({
+              name: this.newUserForm.name,
+              displayColor: this.newUserForm.displayColor
+            });
+
+            this.newUserForm = { name: '', displayColor: '#FF69B4' };
+            this.showMessage('User added', 'success');
+          } catch (error) {
+            this.showMessage(`Error: ${error.message}`, 'error');
+          }
+        },
+        async deleteUser(userName) {
+          if (confirm(`Delete ${userName}?`)) {
+            try {
+              const response = await fetch(`/api/users/${userName}`, {
+                method: 'DELETE'
+              });
+              if (!response.ok) throw new Error('Failed to delete user');
+
+              this.users = this.users.filter(u => u.name !== userName);
+              this.events = this.events.filter(e => !e.users || !e.users.includes(userName));
+              this.showMessage('User deleted', 'success');
+              this.loadCalendar();
+            } catch (error) {
+              this.showMessage(`Error: ${error.message}`, 'error');
+            }
+          }
+        },
+        async saveToExcel() {
+          try {
+            const response = await fetch('/api/save', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ filePath: this.excelFilePath })
+            });
+            if (!response.ok) throw new Error('Failed to save');
+            this.showMessage('Saved to Excel successfully', 'success');
+          } catch (error) {
+            this.showMessage(`Error: ${error.message}`, 'error');
+          }
+        },
+        async reloadFromExcel() {
+          try {
+            const response = await fetch('/api/reload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' }
+            });
+            if (!response.ok) throw new Error('Failed to reload');
+
+            const eventsResponse = await fetch('/api/events');
+            this.events = await eventsResponse.json();
+            this.loadAvailableMonths();
+            this.loadCalendar();
+            this.showMessage('Reloaded from Excel successfully', 'success');
+          } catch (error) {
+            this.showMessage(`Error: ${error.message}`, 'error');
+          }
+        },
+        showMessage(text, type = 'info') {
+          this.statusMessage = { text, type };
+          setTimeout(() => {
+            this.statusMessage = null;
+          }, 4000);
+        }
+      },
+      mounted() {
+        console.log('CalendarManager UI loaded');
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
